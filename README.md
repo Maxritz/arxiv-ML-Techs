@@ -1,0 +1,167 @@
+# arXiv ML Techs
+
+A working corpus of arXiv papers on making large language models cheaper to **run** — memory,
+bandwidth, quantization, MoE routing, KV cache, offloading, serving — plus the digests and
+engineering documents built on top of it.
+
+Nothing here is a survey. The papers were collected against a concrete goal (a local, single-user
+LLM engine on consumer hardware), so the filtering is opinionated: work that moves bytes, bits,
+latency or energy is in; work that only moves benchmark accuracy is mostly out.
+
+## Three layers
+
+| Layer | Where | What it is |
+|---|---|---|
+| **Corpus** | [`data/`](data/) + [`tools/fetch_latest_arxiv.py`](tools/fetch_latest_arxiv.py) | Raw ranked arXiv snapshots, one JSON per fetch window, produced by the fetch tool |
+| **Digests** | [`ML-NEW-TECH.md`](ML-NEW-TECH.md), [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md), [`classified/`](classified/) | Papers read, grouped by mechanism, with author-reported numbers kept next to their conditions |
+| **Engineering docs** | eight root `.md` files, see below | What to build, in what order, and what the literature does and does not support |
+
+## Start here, by interest
+
+| If you care about… | Read |
+|---|---|
+| Running a big model on a small machine (VRAM, disk streaming, CPU, offload) | [`ML-NEW-TECH.md`](ML-NEW-TECH.md) §13–18, then §14, §32 |
+| KV cache: compression, quantization, eviction, cross-model reuse | §1, §19–20, §29, §38 |
+| Mixture-of-Experts: routing, paging, offloaded decode | §5, §25, §31–32, §39 |
+| Quantization and low-bit kernels | §6, §22, §35, §41, §53 |
+| Speculative decoding / multi-token prediction | §23, §33, §43 |
+| Serving, scheduling, prefill–decode disaggregation | §7, §24, §34, §42 |
+| Sparse and efficient attention | §21, §42 |
+| On-policy distillation, RL post-training, distillation | §3, §26, §36, §45 |
+| Agents, context and memory management | §11, §27, §37, §46 |
+| Cost and energy modelling (measure before you optimize) | §44 |
+| GPUs that are not NVIDIA (Vulkan, Metal, WebGPU, iGPU) | Part 4, §47 |
+| Microcontrollers and the extreme edge (ESP32, Cortex-M, RP2040) | Part 12 §48–53, [`classified/C_portable_exec.md`](classified/C_portable_exec.md) |
+| Building the engine itself | [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) → [`IMPLEMENTATION_RECOMMENDATION.md`](IMPLEMENTATION_RECOMMENDATION.md) |
+| What a component of a named engine should cite | [`LLM_ENGINE_COMPONENTS.md`](LLM_ENGINE_COMPONENTS.md), [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) |
+| Every paper in the batch, sorted by mechanism whether or not it is about LLMs | [`classified/`](classified/) |
+
+## The digest — `ML-NEW-TECH.md`
+
+One file, twelve parts. Parts 1–8 are dated batches read as news; Parts 9–12 are method-level,
+organized by mechanism rather than by date. Section numbers run 1–53 across the whole file.
+
+| Part | Sections | Window | What it answers |
+|---|---|---|---|
+| 1 | §1–12 | cs.LG, Aug 3–7 2026 (992 papers) | The broad first pass: KV, reasoning, OPD/RL, RAG, MoE, quantization, serving, safety, data |
+| 2 | §13–18 | same batch, re-read against one goal | Constrained-hardware inference: VRAM, disk streaming, CPU, distributed, many weak cards |
+| 3 | A–G | same batch, *any* domain | The mechanism menu — ideas lifted from non-LLM papers and re-targeted |
+| 4 | tables | Aug 2026 | Vulkan / Metal / WebGPU cross-platform execution |
+| 5 | tables | Aug 2026 | CPU inference, hybrid offloading, disk-streamed MoE |
+| 6 | tables | Aug 2026 | GGUF execution, speculative decoding, safety under quantization |
+| 7 | tables | Aug 2026 | KV offloading, prefetching, SLO-aware scheduling |
+| 8 | tables | Aug 8–10 2026 | Systems papers already merged upstream into SGLang / vLLM |
+| 9 | §19–28 | Oct 6–14 2026 (122 kept of 3,591) | The breakout clusters: cross-model KV reuse, sparse attention, speculation |
+| 10 | §29–37 | Oct 15–27 2026 | The same clusters at method detail |
+| 11 | §38–47 | 2024–2026 sweep (3,042 at score ≥ 60) | The full record, so a 2026 claim can be checked against 2024 and 2025 |
+| 12 | §48–53 | MCU and extreme edge | Why microcontrollers are a scope boundary, not a target |
+
+Each part opens with its scope note (source, window, how many papers survived filtering, what
+changed) and closes with takeaways. Part 11 and Part 12 each state their snapshot files by name.
+
+## The mechanism taxonomy — `classified/`
+
+Every paper in the Aug 2026 cs.LG batch assigned to one **primary mechanism**, by keyword match
+against the Part 3 menu. This is how to browse the batch when you want a technique, not a topic.
+
+| Code | Mechanism | Papers |
+|---|---|---|
+| A | Weight storage as a recipe — seeds, latents, multi-precision, factorization | 30 |
+| B | Compute that skips work — early exit, dynamic width, sparsity, hashing, quantization | 172 |
+| C | Portable execution across hardware — kernels, codegen, compilers, accelerators, edge | 135 |
+| D | Growing / elastic / modular models — routing, MoE, PEFT, adapters, continual | 144 |
+| E | Split / distributed mechanisms — federated, split learning, offload, scheduling, comms | 212 |
+| F | Low-end parallelism — many weak cards, heterogeneous clusters | 27 |
+| G | Memory and bandwidth — KV cache, compression, recurrent state, retrieval | 239 |
+| — | No mechanism match (pure domain papers) | 33 |
+
+959 of 992 classified; 148 are marked ✅ because they are already detailed in Parts 1–3. Every row
+keeps its matched keywords, so you can see *why* a paper landed in its bucket — and disagree.
+
+[`classified/5cat/`](classified/5cat/) is a **separate** pass over 280 recent papers from cs.NE,
+cs.DC, cs.LO, cs.AR and cs.IR using the same taxonomy, with a `Source` column. It is not a subset of
+`classified/`; the two directories describe different batches.
+
+## The engineering docs
+
+Eight documents describing one engine (a local, Windows-first, Vulkan, single-user, MoE engine with
+expert disk paging as the v0.1 requirement). They overlap by lineage — read the canonical one first.
+
+| Document | Role |
+|---|---|
+| [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) | **Canonical.** Full blueprint, §§1–20, decisions D1–D11. If two docs disagree, this one wins |
+| [`IMPLEMENTATION_RECOMMENDATION.md`](IMPLEMENTATION_RECOMMENDATION.md) | What to build vs reuse, in what order, with gates |
+| [`EXPERT_CACHE_V0_1.md`](EXPERT_CACHE_V0_1.md) | Normative interface and data layout for the expert cache |
+| [`FRESH_LLM_ENGINE_ANALYSIS.md`](FRESH_LLM_ENGINE_ANALYSIS.md) | The corrected v0.1 plan and its principles |
+| [`FRESH_LLM_ENGINE_GAPS.md`](FRESH_LLM_ENGINE_GAPS.md) | Prioritized gap register (P0/P1) for v0.1 |
+| [`LLM_ENGINE_COMPONENTS.md`](LLM_ENGINE_COMPONENTS.md) | Paper-per-component reference map with a table of contents |
+| [`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md`](LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md) | Earlier, shorter draft of the blueprint |
+| [`MASTER_LLM_ENGINE_BUILD.md`](MASTER_LLM_ENGINE_BUILD.md) | Shortest draft of the same blueprint |
+
+`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` and `MASTER_LLM_ENGINE_BUILD.md` share their opening
+section with `ENGINE_MASTER_SPEC.md` because they are earlier, shorter drafts of it. They are kept
+for the parts not yet folded forward, not as alternative plans.
+
+[`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) is a different engine (PRISM) and a different
+question: for each of its components A–R, which 2026 paper is the best starting reference, with a
+🟢 2026 / 🟠 2025 / ⚪ ≤2024 marker per pick.
+
+## The corpus — `data/` and `tools/`
+
+Six snapshots. Filenames carry the fetch window and the UTC run stamp, so two runs cannot overwrite
+each other.
+
+| File | Entries | Window |
+|---|---|---|
+| `arxiv_cslg_2026-08-09.json` | 992 | cs.LG, Aug 3–7 2026 |
+| `arxiv_latest_20240101_20241231_20261113T121736Z.json` | 837 | 2024-01-01 → 2024-12-30 |
+| `arxiv_latest_20250101_20251231_20261113T122134Z.json` | 1,116 | 2025-01-03 → 2025-12-30 |
+| `arxiv_latest_20260101_20261231_20261113T122630Z.json` | 1,089 | 2026-01-01 → 2026-11-12 |
+| `arxiv_latest_20261015.json` | 122 | Oct 6–14 2026 (filtered from 3,591) |
+| `arxiv_latest_20261027.json` | 146 | Oct 15–27 2026 |
+
+Entries overlap across windows, so the counts do not sum to a unique-paper total. Each annual
+window is paged newest-first and capped at 5,000 entries per category, so the busiest categories
+cover the tail of a year rather than every day of it.
+
+[`tools/fetch_latest_arxiv.py`](tools/fetch_latest_arxiv.py) rebuilds a snapshot:
+
+```bash
+DATE_FROM=202610060000 DATE_TO=202610150000 python3 tools/fetch_latest_arxiv.py
+```
+
+It queries cs.CL / cs.LG / cs.DC / cs.AI / cs.AR / cs.SE, drops any ID already cited in a `.md` file
+in this repo, scores the rest on LLM keywords, and writes a ranked snapshot. It aborts without
+writing anything if a page cannot be fetched — a rate-limited run used to look like a short, valid
+result.
+
+## Conventions
+
+- **Numbers are author-reported.** Every figure came from a preprint abstract, usually v1, on that
+  paper's own hardware and workload. They are leads, not facts, and are not comparable across
+  papers. Entries say *reported*, and keep the conditions that came with the number.
+- **Citations must resolve.** A paper cited in a document should have an entry in
+  `ML-NEW-TECH.md`, and its ID should appear in a `data/` snapshot. The fetch tool drops IDs already
+  cited in the repo, so a cited paper can be missing from a snapshot — Part 11's window notes which
+  IDs were merged back for exactly this reason.
+- **Negative and qualified results are kept.** A paper that finds no gain, or that contradicts an
+  earlier entry, stays in with the correction attached.
+- **Scope boundaries are stated, not blurred.** Part 12 is the worked example: only one paper in the
+  corpus names the ESP32 at all, and it benchmarks generated firmware, so nothing there is an ESP32
+  inference measurement. Numbers from adjacent device classes are labelled as adjacent.
+
+## Known caveats
+
+- `graphify-out/` is generated tooling output (a community/graph report), built from an older commit.
+  It is not part of the reading path and is not maintained.
+- The three blueprint-lineage documents described above still overlap; `ENGINE_MASTER_SPEC.md` is
+  the one to read and the one to update.
+- Part 11's 2024–2026 coverage is per-category capped, as noted in its scope note. Treat it as a
+  deep sample of the era, not an exhaustive index.
+
+## Adding a paper
+
+1. Read the abstract and pull the reported numbers **with their conditions**.
+2. Put it in the digest part that matches the mechanism, not the part that matches the date.
+3. If it is cited from an engineering document, the digest entry is what makes the citation
+   checkable — add it before the doc cites it.
