@@ -51,10 +51,12 @@ guarantee (FATE ~99% hit in its experiment; SeqMoE 96.97% at 45% residency).
    eviction becomes actual VRAM savings. **Verdict:** implement as the eviction-timing policy on top of the paged KV cache; A/B easily.
 2. **FATE-style prefetch + shallow-layer-favoring cache policy (2502.12224)** — *low-risk MoE prefetch improvement.* Reuses routing signals
    (adjacent-layer gate info) rather than adding a trained predictor; ~99% hit in its experiment (not a universal target). Low prediction
-   overhead; real cost is cache bookkeeping + overlap + miss handling. **Verdict:** implement as the first prefetch pathway; measure hit rate +
-   wrong-prefetch bandwidth on your own prompts/traces before adding a trained predictor.
+   overhead; real cost is cache bookkeeping + overlap + miss handling. **Verdict:** implement as the first prefetch pathway *after* the `L`/`P` split in item 3, because its prediction has to land in the logical
+   cache `L` while its cache policy acts on the physical store `P`; measure hit rate + wrong-prefetch bandwidth on your own prompts/traces before
+   adding a trained predictor.
 3. **Exact expert-tiering prototype** — *the base to get right before any predictor.* GPU hot cache + RAM/SSD-backed expert storage + async
-   reads + simple prefetch queue; keep original routing unchanged (no model change). **Verdict:** this is the runtime backbone; SSD-LLaMA
+   reads + simple prefetch queue; keep original routing unchanged (no model change). **Verdict:** this is the runtime backbone, and it starts as two structures, not one — deterministic logical cache `L` and physical store `P`
+   (spec §1.2, `EXPERT_CACHE_V0_1.md`); no predictor, eviction rule or prefetch depth may feed residency back into `L`, or Gate B cannot pass. SSD-LLaMA
    (2609.18110) is the design reference for exact expert-granularity SSD reads + three-tier hierarchy + CPU–GPU hybrid (no pruning/substitution),
    but it’s a purpose-built I/O/runtime pipeline (medium-high systems effort) — reuse the *design*, not assume the code is available (no official
    repo located in research).
@@ -171,7 +173,7 @@ computation/quantization/backend layer (ggml/llama.cpp, FlashInfer, hipBLAS/hipB
 - Hook the existing logit harness; document per-backend tolerance (CUDA/HIP not bit-identical).
 - **Gate:** a small MoE runs on ggml/llama.cpp with experts on CPU/GPU; logits match reference within tolerance on CUDA and ROCm; measured
   baseline expert locality + SSD traffic + cold-token latency per model/prompt trace.
-- **Measurement gate before Phase B ships (D5 in the spec's §19.4):** log the roofline bound under the memory budget (MoE-Lens
+- **Measurement gate before Phase B ships (D5 in `ENGINE_MASTER_SPEC.md` §19.4):** log the roofline bound under the memory budget (MoE-Lens
   2504.09345) and the cost/accuracy/performance triple (MoE-CAP 2412.07067) on the same trace. Without this bound, every later hit
   rate is unfalsifiable.
 
@@ -250,16 +252,18 @@ The realistic composition (layered, not single):
 4. **SeqMoE forecast-driven eviction (2609.12978)** — the piece with the closest reported number to your goal (96.97% hit at 45% residency);
    forecast-driven eviction is the mechanism; adopt its eviction idea even if not the full stack.
 5. **Mira HOT+STAGE + 2-layer lookahead + telemetry rebalance** — cleaner cache design + rebalance; up to 5.71× on memory-constrained GPU.
-6. **Cache policy = score-based + LRU/LFU with runtime correction (ExpertFlow) — NOT plain LRU;** plus KVFetch positional-recall cold tier so
+6. **`P` policy = score-based + LRU/LFU with runtime correction (ExpertFlow) — NOT plain LRU; this is the physical store's policy and may not
+   change `L`;** plus KVFetch positional-recall cold tier so
    compressed KV still recovers verbatim copying.
-7. **Residency-aware sizing (AcceptMoE)** to minimize SSD/prefetch traffic; **MTP/Seed/BitNest/SpecPrefetch** to overlap prefetch with compute
-   where it helps.
+7. **Residency-aware sizing (AcceptMoE) on `P`** to minimize SSD/prefetch traffic — if it changes the active expert count it is model config
+   `n` and needs its own gate (spec D6), not a residency read; **MTP/Seed/BitNest/SpecPrefetch** to overlap prefetch with compute where it helps.
 8. **Determinism guardrail (2607.28097) + losslessness audit (2609.15504)** — otherwise “98%” is irreproducible across runs/machines.
 
 **What “98%” must mean, documented:** pick one — cache hit rate (FATE 99.08%, SeqMoE 96.97% at 45% residency, ExpertFlow 91.96%) vs prediction
 accuracy (Pre-Attention 93–98%, Fate 97.15%, MoE-Beyond 97.5%) vs simulated hit under a budget (MoE-Beyond 17→72%). State the cache budget and
 the workload. Early layers are harder; a predictor can be correct but still miss under a small cache; a cache can hit because the expert was already
-resident. Measure hit rate, wrong-prefetch bandwidth, SSD tail latency, and whether prefetch arrives in time — not just predictor accuracy.
+resident. Report the logical-cache hit rate and the physical hit rate as two numbers (`ENGINE_MASTER_SPEC.md` §1.2), and measure wrong-prefetch bandwidth, SSD tail
+latency, and whether prefetch arrives in time — not just predictor accuracy.
 
 ---
 
