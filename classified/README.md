@@ -19,3 +19,7 @@ Each paper is assigned a **primary mechanism category** (category with the most 
 - Mechanism-classified: 959
 - No mechanism match (pure domain papers): 33
 - Already covered in Parts 1–3: 148
+
+## Sibling index
+
+- [`LLM_COMPONENT_MAP.md`](LLM_COMPONENT_MAP.md) — the same 702 digest papers re-classified by the 16 build components of `../LLM_ENGINE_COMPONENTS.md` §1 (GGUF loader, tokenizer, MoE router, expert store, KV cache, attention, RoPE, MTP head, Vulkan kernels, …), plus an Other bucket. Use it when you want to know which papers inform a specific engine component rather than a mechanism category.
