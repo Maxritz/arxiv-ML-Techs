@@ -320,7 +320,7 @@ grouped by the component they actually change; "v0.1" says whether Mellum2.1's f
 | HERO-MoE (2609.32581) | 2026 | Historical routing signal fused into selection. A predictor variant, not a runtime change. |
 | RouteScan (2605.24817) | 2026 | Routing telemetry as an audit channel — cheap to log next to hit/miss counters. |
 
-**Build-approach amendment:** keep §2.4's canonical ordering rule unchanged; add to the telemetry the per-layer selected-expert histogram
+**Build-approach amendment:** keep the expert ordering rule in §2's MoE Router row unchanged; add to the telemetry the per-layer selected-expert histogram
 so a cache trace can be compared against a paper's published distribution. Do not adopt batch-aware or elastic selection in v0.1 — both
 change model output.
 
@@ -348,7 +348,7 @@ change model output.
 | SPICE (2608.21240) | 2026 | Low-rank surrogates for prefetch decisions — cheaper than scoring with the full gate. |
 | APEX (2608.11688) | 2026 | Edge prefetch must adapt to measured bandwidth, not a fixed depth. |
 
-**Build-approach amendment:** §2.6's pseudocode stays as the v0.1 store. Add two fields to the telemetry: bytes read per token and
+**Build-approach amendment:** the Expert Store pseudocode in §2 stays as the v0.1 store. Add two fields to the telemetry: bytes read per token and
 distinct experts touched per layer. Those two numbers are what the 2025–26 papers actually tune.
 
 ### 6.3 KV cache, attention and phase behaviour
