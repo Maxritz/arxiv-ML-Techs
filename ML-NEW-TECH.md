@@ -1508,7 +1508,7 @@ The older half of this section is the one that got the framing right: offloading
 
 ## 68. The schedule — overlapping the transfer with something useful
 
-Once the bytes per token are fixed by §67, the only remaining variable is what the GPU does while they arrive. Four answers, and they are genuinely different: compute on the CPU, compute on another device, compute a *draft*, or compute nothing.
+Once the bytes per token are fixed by §67, the only remaining variable is what the GPU does while they arrive. Four answers, and they differ in the unit they move: whole layers onto the CPU, whole pipeline stages onto another device, a *draft* model onto the otherwise-idle GPU, or single neurons inside the layer, where the cold ones run on the CPU and the hot ones stay resident.
 
 | # | arXiv | Title | What it does |
 |---|-------|-------|--------------|
