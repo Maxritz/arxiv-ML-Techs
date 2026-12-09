@@ -58,7 +58,7 @@ organized by mechanism rather than by date. Section numbers run 1–73 across th
 | 11 | §38–47 | 2024–2026 sweep (3,042 at score ≥ 60) | The full record, so a 2026 claim can be checked against 2024 and 2025 |
 | 12 | §48–53 | MCU and extreme edge | Why microcontrollers are a scope boundary, not a target |
 | 13 | §54–66 | the eight docs' citation base (211 papers) | What each paper the docs cite actually claims, grouped by mechanism |
-| 14 | §67–73 | targeted, resolved 2026-12-02 | Running a dense model that does not fit, without low-bit quantization — four levers, and where each has been measured to lose |
+| 14 | §67–73 | targeted, resolved 2026-12-09 | Running a dense model that does not fit, without low-bit quantization — four levers, and where each has been measured to lose |
 
 Each part opens with its scope note (source, window, how many papers survived filtering, what
 changed) and closes with takeaways. Part 11 and Part 12 each state their snapshot files by name;
@@ -123,10 +123,11 @@ Conflicts resolve in that order. If the spec and the roadmap differ on **what th
 they differ on **what to build next**, the roadmap wins. Inside the spec, §15/§16/§17/§14 win over the Aug-2026
 §8/§9/§10/§5, and D1–D11 win over both.
 
-Duplicates folded on 2026-12-09: `MASTER_LLM_ENGINE_BUILD.md` opened with a stale copy of spec §1–§1.3, and
-`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` carried a near-verbatim copy of spec §§1–§11. Both copies predated
-the `L`/`P` split in spec §1.2, so they disagreed with it. Both are deleted; the missing-components file keeps
-§12–§13, which are written against its own gap register.
+Duplicates folded on 2026-12-09: `MASTER_LLM_ENGINE_BUILD.md` opened with a stale copy of
+`ENGINE_MASTER_SPEC.md` §1–§1.3, and `LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` carried a near-verbatim
+copy of `ENGINE_MASTER_SPEC.md` §§1–§11. Both copies predated the `L`/`P` split in
+`ENGINE_MASTER_SPEC.md` §1.2, so they disagreed with it. Both are deleted; the missing-components file
+keeps §12–§13, which are written against its own gap register.
 
 [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) is a different engine (PRISM) and a different
 question: for each of its components A–R, which 2026 paper is the best starting reference, with a
@@ -167,9 +168,24 @@ result.
   paper's own hardware and workload. They are leads, not facts, and are not comparable across
   papers. Entries say *reported*, and keep the conditions that came with the number.
 - **Citations must resolve.** A paper cited in a document should have an entry in
-  `ML-NEW-TECH.md`, and its ID should appear in a `data/` snapshot. The fetch tool drops IDs already
-  cited in the repo, so a cited paper can be missing from a snapshot — Part 11's window notes which
-  IDs were merged back for exactly this reason.
+  `ML-NEW-TECH.md`, and its ID should appear in a `data/` snapshot.
+  [`tools/check_citations.py`](tools/check_citations.py) checks both halves and prints the IDs that
+  fail. Missing from a snapshot is usually by design, and the list splits three ways:
+  - **Outside every window.** No snapshot starts before 2024. On 2026-12-09 that was 3 of the
+    engine docs' 169 gaps: 2302.01318, 2309.06180, 2312.07104. Nothing can be done but read them
+    from the digest.
+  - **Dropped at fetch.** The fetch tool removes IDs already cited in a `.md` file, so a paper named
+    in a document before the snapshot ran is absent by construction. That accounted for the other
+    166: all were first cited between 2026-10-09 and 2026-10-27, before the annual snapshots ran on
+    2026-11-13. The annual windows also page at 5,000 entries per category, so a few may have fallen
+    outside the crawl rather than been dropped; either way the absence belongs to the fetch.
+  - **Real.** Inside a window and first cited after the snapshot ran. That is the only case worth
+    acting on: rebuild that window, or merge the ID back the way Part 11's window notes record.
+- **Run the checks after a doc edit.** `python3 tools/check_citations.py` after you add or move a
+  citation, to list IDs with no digest entry or no snapshot. `python3 tools/check_engine_docs.py`
+  after you edit an engine doc, to catch routing that reads residency, a cache policy that names
+  neither `L` nor `P`, and a `§` reference with no file. Both need only Python 3 and run from the
+  repo root.
 - **Negative and qualified results are kept.** A paper that finds no gain, or that contradicts an
   earlier entry, stays in with the correction attached.
 - **Scope boundaries are stated, not blurred.** Part 12 is the worked example: only one paper in the

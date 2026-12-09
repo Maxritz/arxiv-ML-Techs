@@ -27,20 +27,22 @@ Two caveats are deliberate, because both would otherwise produce false alarms.
   instead of repeating the row (Part 14 points at Parts 3, 5 and 7), and those are
   entries too.
 
-    An ID missing from data/ is a prompt to check, not proof of a broken citation. README's
-  conventions split that list into the two by-design cases (outside every window; dropped at fetch
-  because the ID was already cited) and the one real case (first cited after the snapshot ran), with
-  the counts as of 2026-12-09. Part 11's window notes record the IDs merged back so far.
+    An ID missing from data/ is a prompt to check, not proof of a broken citation. This script
+  splits the engine-documents list into the three cases README records: outside every window,
+  dropped at fetch (cited before the snapshot ran), and real (first cited after the run). The first
+  two are by design; only the third needs action. Part 11's window notes record the IDs merged back.
 
 Usage:
   python3 tools/check_citations.py            # exit 1 if an engine doc or the digest fails
   python3 tools/check_citations.py --all      # exit 1 if any group fails
   python3 tools/check_citations.py --verbose  # name the citing file and line of every failure
 """
+import datetime
 import glob
 import json
 import os
 import re
+import subprocess
 import sys
 import textwrap
 
@@ -108,6 +110,54 @@ def snapshot_ids():
     return ids, paths
 
 
+def snapshot_run_dates(paths):
+    """Best-effort run date of each snapshot, as a UTC datetime.
+
+    Annual snapshots carry a timestamp in their filename (..._20261113T121736Z.json).
+    The two October windows and the August one only carry a date. Anything without a
+    parseable stamp falls back to the file's mtime. The maximum is the cutoff used to
+    decide whether an in-window ID was cited before or after the snapshots ran.
+    """
+    result = []
+    for path in paths:
+        name = os.path.basename(path)
+        match = re.search(r"(\d{8})T(\d{6})Z\.json$", name)
+        if match:
+            stamp = match.group(1) + match.group(2)
+            result.append(datetime.datetime.strptime(stamp, "%Y%m%d%H%M%S").replace(tzinfo=datetime.timezone.utc))
+            continue
+        match = re.search(r"(\d{8})\.json$", name)
+        if match:
+            result.append(datetime.datetime.strptime(match.group(1), "%Y%m%d").replace(tzinfo=datetime.timezone.utc))
+            continue
+        result.append(datetime.datetime.fromtimestamp(os.path.getmtime(path), datetime.timezone.utc))
+    return result
+
+
+def blame_first_cite(rel):
+    """{line_number: commit_timestamp} for one file, via git blame. Empty on failure."""
+    full = os.path.join(ROOT, rel)
+    try:
+        proc = subprocess.run(
+            ["git", "blame", "--line-porcelain", "--", rel],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {}
+    result = {}
+    line = 0
+    stamp = None
+    for raw in proc.stdout.split("\n"):
+        if raw.startswith("author-time "):
+            stamp = int(raw.split()[1])
+        elif raw.startswith("\t"):
+            line += 1
+            if stamp is not None:
+                result[line] = stamp
+            stamp = None
+    return result
+
+
 def who(arxiv_id, where, verbose):
     files = sorted(where[arxiv_id])
     if verbose:
@@ -133,6 +183,15 @@ def main(argv):
 
     digest_ids = set(citations(DIGEST))
     covered, snapshots = snapshot_ids()
+    run_dates = snapshot_run_dates(snapshots)
+    threshold = max(run_dates) if run_dates else None
+    blame = {rel: blame_first_cite(rel) for rel in files}
+    first_cite = {}
+    for arxiv_id, by_file in where.items():
+        stamps = [blame.get(rel, {}).get(line)
+                  for rel, lines in by_file.items() for line in lines]
+        stamps = [s for s in stamps if s is not None]
+        first_cite[arxiv_id] = min(stamps) if stamps else None
 
     rows = []
     for group in GROUPS:
@@ -163,16 +222,39 @@ def main(argv):
             seen.update(fresh)
             hard = group in HARD or everything
             print("%s: %d %s" % (group[0].upper() + group[1:], len(fresh), label))
-            if index == 3:
+            if index == 4 and group == "engine documents":
+                outside = [i for i in fresh if int(i[:4]) < 2401]
+                dropped = []
+                real = []
+                cutoff = threshold.timestamp() if threshold is not None else None
+                for arxiv_id in fresh:
+                    if int(arxiv_id[:4]) < 2401:
+                        continue
+                    stamp = first_cite.get(arxiv_id)
+                    if cutoff is not None and (stamp is None or stamp > cutoff):
+                        real.append(arxiv_id)
+                    else:
+                        dropped.append(arxiv_id)
+                print("  outside every window (%d): %s" % (
+                    len(outside), ", ".join(outside) if outside else "(none)"))
+                if verbose or len(dropped) <= 12:
+                    print("  dropped at fetch (%d): %s" % (
+                        len(dropped), ", ".join(dropped) if dropped else "(none)"))
+                else:
+                    print("  dropped at fetch (%d): (use --verbose to list)" % len(dropped))
+                print("  real (%d): %s" % (len(real), ", ".join(real) if real else "(none)"))
+            elif index == 3:
                 shown = fresh if hard else fresh[:SOFT_EXAMPLES]
                 for arxiv_id in shown:
                     print("  %s  cited in: %s" % (arxiv_id, who(arxiv_id, where, verbose)))
+                if len(shown) < len(fresh):
+                    print("  ... %d more (--all lists them)" % (len(fresh) - len(shown)))
             else:
                 shown = fresh if hard else fresh[:SOFT_EXAMPLES]
                 print(textwrap.fill(", ".join(shown), width=100,
                                     initial_indent="  ", subsequent_indent="  "))
-            if len(shown) < len(fresh):
-                print("  ... %d more (--all lists them)" % (len(fresh) - len(shown)))
+                if len(shown) < len(fresh):
+                    print("  ... %d more (--all lists them)" % (len(fresh) - len(shown)))
             print()
 
     failed_hard = [r[0] for r in rows if r[0] in HARD and (r[3] or r[4])]
