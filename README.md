@@ -21,10 +21,11 @@ latency or energy is in; work that only moves benchmark accuracy is mostly out.
 | If you care about… | Read |
 |---|---|
 | Running a big model on a small machine (VRAM, disk streaming, CPU, offload) | [`ML-NEW-TECH.md`](ML-NEW-TECH.md) §13–18, then §14, §32 |
+| A dense model bigger than the machine, without quantizing it | Part 14 §67–73 (streaming, overlap, activation-aware loading, depth, tensor networks) |
 | KV cache: compression, quantization, eviction, cross-model reuse | §1, §19–20, §29, §38 |
 | Mixture-of-Experts: routing, paging, offloaded decode | §5, §25, §31–32, §39 |
 | Quantization and low-bit kernels | §6, §22, §35, §41, §53 |
-| Speculative decoding / multi-token prediction | §23, §33, §43 |
+| Speculative decoding / multi-token prediction | §23, §33, §43, §58 |
 | Serving, scheduling, prefill–decode disaggregation | §7, §24, §34, §42 |
 | Sparse and efficient attention | §21, §42 |
 | On-policy distillation, RL post-training, distillation | §3, §26, §36, §45 |
@@ -34,12 +35,13 @@ latency or energy is in; work that only moves benchmark accuracy is mostly out.
 | Microcontrollers and the extreme edge (ESP32, Cortex-M, RP2040) | Part 12 §48–53, [`classified/C_portable_exec.md`](classified/C_portable_exec.md) |
 | Building the engine itself | [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) → [`IMPLEMENTATION_RECOMMENDATION.md`](IMPLEMENTATION_RECOMMENDATION.md) |
 | What a component of a named engine should cite | [`LLM_ENGINE_COMPONENTS.md`](LLM_ENGINE_COMPONENTS.md), [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) |
+| The paper behind a claim one of the eight docs makes | Part 13 §54–66 — the citation base for those docs |
 | Every paper in the batch, sorted by mechanism whether or not it is about LLMs | [`classified/`](classified/) |
 
 ## The digest — `ML-NEW-TECH.md`
 
-One file, twelve parts. Parts 1–8 are dated batches read as news; Parts 9–12 are method-level,
-organized by mechanism rather than by date. Section numbers run 1–53 across the whole file.
+One file, fourteen parts. Parts 1–8 are dated batches read as news; Parts 9–14 are method-level,
+organized by mechanism rather than by date. Section numbers run 1–73 across the whole file.
 
 | Part | Sections | Window | What it answers |
 |---|---|---|---|
@@ -55,9 +57,15 @@ organized by mechanism rather than by date. Section numbers run 1–53 across th
 | 10 | §29–37 | Oct 15–27 2026 | The same clusters at method detail |
 | 11 | §38–47 | 2024–2026 sweep (3,042 at score ≥ 60) | The full record, so a 2026 claim can be checked against 2024 and 2025 |
 | 12 | §48–53 | MCU and extreme edge | Why microcontrollers are a scope boundary, not a target |
+| 13 | §54–66 | the eight docs' citation base (211 papers) | What each paper the docs cite actually claims, grouped by mechanism |
+| 14 | §67–73 | targeted, resolved 2026-12-02 | Running a dense model that does not fit, without low-bit quantization — four levers, and where each has been measured to lose |
 
 Each part opens with its scope note (source, window, how many papers survived filtering, what
-changed) and closes with takeaways. Part 11 and Part 12 each state their snapshot files by name.
+changed) and closes with takeaways. Part 11 and Part 12 each state their snapshot files by name;
+Part 13 is not a batch at all — it exists to back the docs' citations, so its intro states the
+resolution date and method instead of a snapshot window. Part 14 is the other exception: a
+mechanism part assembled against a question (what is left when low-bit formats are excluded) rather
+than against a fetch window.
 
 ## The mechanism taxonomy — `classified/`
 
