@@ -1,5 +1,9 @@
 # Implementation Recommendation — What to Build, What to Reuse, In What Order
 
+> **Owns:** the substrate decision (§1), the implement-vs-reuse ranking (§2), code availability (§3), the phases and their gates (§4), the 2024–2026 re-ranking (§8), and the MCU gate F0 (§9).
+> **Defers:** the gap analysis, taxonomy, tiers, the 98% definition, the paper index and decisions D1–D11 to `ENGINE_MASTER_SPEC.md`; the expert-cache interface and `L`/`P` layout to `EXPERT_CACHE_V0_1.md`; the component-by-component map to `MASTER_LLM_ENGINE_BUILD.md` §C.
+> **Supersedes:** §7 where §8 differs, as §8.2 already states.
+
 **Decision basis:** implementation-readiness research across (1) difficulty/integration cost per candidate component, (2) reusable
 subsystems vs build-from-scratch, (3) code availability for recent papers, (4) vLLM V1 / SGLang / llama.cpp-ggml practical state. All
 citations are in `ENGINE_MASTER_SPEC.md` §12–§13. The backing rows are in `ML-NEW-TECH.md` Part 13 (§54–66) — §64 for backends and kernels, §59 for quant formats.
@@ -167,9 +171,15 @@ computation/quantization/backend layer (ggml/llama.cpp, FlashInfer, hipBLAS/hipB
 - Hook the existing logit harness; document per-backend tolerance (CUDA/HIP not bit-identical).
 - **Gate:** a small MoE runs on ggml/llama.cpp with experts on CPU/GPU; logits match reference within tolerance on CUDA and ROCm; measured
   baseline expert locality + SSD traffic + cold-token latency per model/prompt trace.
+- **Measurement gate before Phase B ships (D5 in the spec's §19.4):** log the roofline bound under the memory budget (MoE-Lens
+  2504.09345) and the cost/accuracy/performance triple (MoE-CAP 2412.07067) on the same trace. Without this bound, every later hit
+  rate is unfalsifiable.
 
 ### Phase B — MoE hot-expert + disk streaming + KV offload (deliverable: run a small MoE with hot experts cached + cold experts on SSD;
   documented hit rate; ~98%-ish path demonstrated)
+- Split the cache into `L` and `P` **before** adding any prefetch policy (spec §1.2, `EXPERT_CACHE_V0_1.md`): prediction feeds the
+  deterministic logical cache `L`, and only the physical store `P` may react to residency. A cache that biases routing on what happens
+  to be resident cannot pass Gate B, so FATE-style prefetch goes into `L`, not into the router.
 - Add **FATE-style prefetch + shallow-layer-favoring cache policy (2502.12224)** as the first prefetch pathway; measure hit rate + wrong-
   prefetch bandwidth on your traces.
 - Add **DeferKV eviction timing (2610.06286)** + make eviction reclaim whole pages/blocks so token eviction = VRAM savings.

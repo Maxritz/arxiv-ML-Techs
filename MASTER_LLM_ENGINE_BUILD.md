@@ -1,96 +1,19 @@
-# LLM Engine — Missing Components Analysis & Full-Scale Blueprint
-## Based on: AI_AGENT_MOE_STREAMING_ENGINE_SPEC gap analysis + Kraken repo scan + latest arxiv (Aug 2026 cs.LG, 992 papers) + Strata HOW_IT_WORKS/DETAILS
-
-**Status:** The attached `AI_AGENT_MOE_STREAMING_ENGINE_SPEC.md` lives on the user's Windows machine
-(`C:\Users\rr\OneDrive\Desktop\llm-new-docs\ai-coding-spec\...`) and is **not reachable** from this
-Linux sandbox. This analysis therefore treats the *goal statement* as the spec and maps every missing
-piece against the latest literature and the Kraken codebase on disk. When the spec file becomes
-available, cross-check each missing component against its stated requirements.
-
----
-
-## 1. WHAT THE SPEC DOES NOT COVER (BY COMPONENT AREA)
-
-### 1.1 Cross-platform compute backends (CUDA / ROCm / Vulkan / Vino / Metal / WebGPU / Intel iGPU)
-**Missing or only implicit in the spec:**
-- A **backend abstraction layer** with a unified tensor/MMUL interface that dispatches to:
-  - **CUDA** (NVIDIA) — Tensor Core INT8/FP8/FP16/BF16 kernels, CUTLASS, FlashInfer-style attention
-  - **ROCm/HIP** (AMD) — hipBLAS/hipBLASLt, RDNA integer-dot quant kernels, wave32 shuffle/packed-byte,
-    optional HIP-ggml MMQ for prefill (Strata AMD_HIP.md); note CUDA/HIP are *not* bit-identical
-  - **Vulkan** — portable compute via Meganeura-style compilation (arXiv 2608.01563); viable for AMD APU,
-    Intel iGPU, older NVIDIA where CUDA stack is unavailable or too heavy
-  - **Vino / OpenVINO** — CPU+NPU inference path for Intel hardware, useful for the low-VRAM CPU offload tier
-  - **Metal** — Apple Silicon path (Meganeura covers this too)
-  - **WebGPU** — browser / cross-OS fallback; characterized by dispatch overhead on small-batch decoding
-    (arXiv 2604.02344) — acceptable for the disk-streamed MoE tier where batch=1
-- **No per-vendor kernel registry** with feature detection (Tensor Core SM version, RDNA generation, Vulkan
-  queue family, OpenVINO device) and graceful degradation (e.g. CUDA-only QSA matrix instructions need an
-  ordered FP32 fallback per Strata)
-- **No cross-vendor determinism guarantee** — different backends produce different rounding; acceptable for
-  inference but must be documented for the logit-comparison / verification harness that Kraken already has
-  (`hf_compare.py`, `hf_bisect.py`, `hf_sweep.py`, `match_test.py`, `final_verify.py`)
-
-**Literature anchor:**
-- Meganeura (2608.01563): single typed static graph → Vulkan + Metal, runs NVIDIA/AMD/Intel/Apple incl. iGPUs,
-  often within 1.1–1.8× native
-- WebGPU dispatch characterization (2604.02344): 4 vendors, small-batch autoregressive bottleneck
-- VUDA (2605.01352): zero-copy CUDA↔Vulkan spatial sharing on one GPU
-- Strata AMD_HIP.md: RDNA integer-dot quant kernels, wave32 shuffle, hipBLAS GEMM prefill, hipBLASLt tuning table,
-  opt-in HIP-ggml MMQ, CUDA/HIP not bit-identical
-
-### 1.2 MoE routing + hot-expert prediction + prefetch + expert cache
-**Missing or under-specified in the spec:**
-- **Router implementation** — token-choice Top-K (+ shared experts), with auxiliary-loss-free load balancing
-  (DeepSeek-V3, arXiv 2412.19437 / 2408.15664), or maximum-score SoftTopK (2508.12801), or
-  elbow-based dynamic top-k per token (2608.04401, 5.3% avg latency cut, no accuracy loss)
-- **Hot-expert predictor** — this is the core of the 98% hit-rate goal. Options by prediction target:
-  - **Adjacent-layer gate predictor** (Fate, 2502.12224): 97.15% prefetch accuracy, 99.08% cache hit,
-    4.1× decode speedup; favors shallow layers where prediction is weaker
-  - **Same-layer pre-attention predictor** (Pre-Attention Expert Prediction, 2511.10676): 93.03% (DeepSeek V2
-    Lite) / 94.69% (Qwen3-30B) / 97.62% (Phi-mini-MoE); ~15 pp above Fate; avoids the early-layer bootstrap
-    problem of prev-layer predictors
-  - **Learned sequence-level decoder predictor** (MoE-Beyond, 2508.17137): 97.5% acc, 86.6% F1, simulated hit
-    17%→72% with only 10% experts resident
-  - **Cross-layer scheduler + lookahead** (LayerScope/PreScope, 2509.23638): >90% Top-4 acc, 141% throughput,
-    74.6% lower decode latency
-  - **Predictive execution (not just cache hints)** (Speculating Experts, 2603.19289): ~90% avg hit beyond first
-    two layers on Qwen3-30B-A3B; prefetches *and executes* speculative experts, with a separate estimator for
-    high-drift layers
-  - **Commitment-weighted verifier-side sizing** (AcceptMoE, 2608.02989): conditions on cache residency under
-    offloading, auto-sizes expert count per block — directly addresses the disk-streaming/offload goal
-- **Expert cache design** — must support:
-  - Profile-ranked cold start (Strata: profile ranks all 24,576 experts; ~700 experts per extra GiB VRAM)
-  - LRU/LFU/score-based eviction with **correction on miss** (ExpertFlow, 2410.17954 / 2510.26730: up to 91.96%
-    hit ratio, 61.15% better than LRU, up to 93.72% less GPU memory, up to 10× throughput)
-  - Separate VRAM-resident subset + RAM-resident full expert pool + SSD/mapped fallback (Strata three-tier)
-  - **Determinism guardrail:** from-expert-reduction-to-behavioral-divergence (2607.28097) — equivalent
-    aggregation orders produce different outputs; any cross-card or even single-card expert shuffling needs a
-    fixed order + reproducibility test
-- **MTP / speculative draft for expert prefetch** — MoE-SpeQ (2511.14102): small on-device draft model predicts
-  future expert needs and prefetches while computation proceeds; also doubles as a token drafter
-
-**Kraken gap:** Kraken already has an "expert cache kind of implementation" per the user; the repo on disk has
-the verification harness and AMD HIP build plumbing but **no visible hot-expert predictor, no prefetch pipeline,
-no cross-layer scheduler, no commitment-weighted sizing, no cache-eviction-with-correction**. The `olmoe_repro.sh`
-script suggests an OLMoE reference exists — useful as a benchmark for predictor accuracy.
-
-### 1.3 KV cache memory management (PagedAttention / RadixAttention / compression / offloading)
-**Missing or under-specified in the spec:**
-- **Paged KV cache** (vLLM/PagedAttention, 2309.06180) — block allocation, non-contiguous, sharing across
-  requests; table stakes for any multi-request engine
-
 # Master LLM Engine Build Document — Latest Findings + Component-Level Mapping
+
+> **Owns:** §C (the component build map), §D (sequencing with explicit dependencies), §E, and the reading index.
+> **Defers:** the gap analysis, taxonomy, tiers, the 98% definition, the paper index and decisions D1–D11 to `ENGINE_MASTER_SPEC.md`; the substrate choice, reuse ranking, gates and phases to `IMPLEMENTATION_RECOMMENDATION.md`; the expert-cache interface to `EXPERT_CACHE_V0_1.md`.
+> **Removed 2026-12-09:** earlier revisions opened with a copy of Part A §1–§1.3. That copy was stale: it still described one expert cache that biases routing on residency, which Part A §1.2 replaced with the `L`/`P` split, so the two disagreed. The copy is gone. Read Part A §1.2.
 
 **Date:** October 2026
 **Status:** Assembly of (1) ENGINE_MASTER_SPEC.md (spec gap analysis + paper index + Strata lessons + tiered matrix + build order + Sep–Oct 2026 fresh paper layer) + (2) IMPLEMENTATION_RECOMMENDATION.md (substrate decision + what to implement vs reuse + phased roadmap).
 
 **Purpose:** One document a builder can follow component-by-component. Each component is mapped to: what it is, what it maps to (papers / existing code / subsystems), reusable vs build-from-scratch, dependencies, and where it lands in build order.
 
-**Two source documents are preserved in full at the end of this file:**
+**The two source documents are cited by section number throughout and listed at the end of this file:**
 - Part A — ENGINE_MASTER_SPEC.md (spec analysis + paper index + Strata lessons + matrix + build order)
 - Part B — IMPLEMENTATION_RECOMMENDATION.md (substrate + implement/reuse ranking + phased roadmap + 98% path + what-not-to-do)
 
-**Do not re-derive the early parts from memory — read them in this file.** The new material here is the unified component-level build map (§C) and the implementation sequencing with explicit dependencies.
+**Do not re-derive the early parts from memory — read them in Part A and Part B.** The new material here is the unified component-level build map (§C) and the implementation sequencing with explicit dependencies.
 
 ---
 
@@ -474,7 +397,7 @@ multi-device/multi-tenant. Mixed-precision slots and cross-precision caching are
 ## C.15 — ESP32 / MCU-class delta
 
 The 2024–2026 sweep stopped at SBC class. A scan of the same six snapshots for `ESP32|ESP-IDF|ESP8266|Espressif` returns **one** paper;
-a wider MCU/extreme-edge scan returns **16**. Full detail is **Part A §20**; this is the build-facing delta only.
+a wider MCU/extreme-edge scan returns **15 more**, so 16 in total. Full detail is **Part A §20**; this is the build-facing delta only.
 
 **Build decision: unchanged, and now bounded.** Substrate, the implement-yourself layer, and phases A→E all stand. What changes is that
 the bottom of the hardware ladder is written down: a target needs hundreds of MB of RAM because one Q4 expert is ~100 MB, and an
@@ -520,7 +443,7 @@ custom silicon), and design-time MCU energy prediction (2608.03589 — useful be
 
 # Part A — ENGINE_MASTER_SPEC.md
 
-*Embedded by reference: see `ENGINE_MASTER_SPEC.md` in this repo (1,675 lines, §§1–20).*
+*Embedded by reference: see `ENGINE_MASTER_SPEC.md` in this repo (§§1–20). This file does not copy it.*
 
 > Earlier revisions of this file carried literal `$(cat ENGINE_MASTER_SPEC.md)` lines here — unexpanded shell, not content. Nothing was
 > ever embedded at this point. The file is a sibling document and stays canonical for §§1–20; §C/§D above cite it by section number.
@@ -529,4 +452,4 @@ custom silicon), and design-time MCU energy prediction (2608.03589 — useful be
 
 # Part B — IMPLEMENTATION_RECOMMENDATION.md
 
-*Embedded by reference: see `IMPLEMENTATION_RECOMMENDATION.md` in this repo (384 lines, §§1–9).*
+*Embedded by reference: see `IMPLEMENTATION_RECOMMENDATION.md` in this repo (§§1–9). This file does not copy it.*

@@ -7,6 +7,10 @@ Linux sandbox. This analysis therefore treats the *goal statement* as the spec a
 piece against the latest literature and the Kraken codebase on disk. When the spec file becomes
 available, cross-check each missing component against its stated requirements.
 
+> **Owns:** the gap analysis (§1–§8), the component taxonomy (§2), the hardware tiers (§3), the definition of what a hit rate means (§4), the Strata lessons (§14), the paper index (§11, §13), and the era/scope decisions D1–D11 (§19.4, §20.3). These are authoritative: every other engine document defers here.
+> **Defers:** the substrate choice, the implement-vs-reuse ranking, code availability, the phases and the gates to `IMPLEMENTATION_RECOMMENDATION.md`; the expert-cache interface and `L`/`P` layout to `EXPERT_CACHE_V0_1.md`; the component-by-component build map to `MASTER_LLM_ENGINE_BUILD.md` §C.
+> **Does not move:** §19.4 and §20.3 override earlier wording in this file where they conflict. §8/§9/§10/§5 are the Aug-2026 statements; §15/§16/§17/§14 recompute them and win.
+
 ---
 
 ## 1. WHAT THE SPEC DOES NOT COVER (BY COMPONENT AREA)
@@ -543,6 +547,8 @@ lowest tiers.
 The user's belief: *MOE models can run with disk streaming and their hot experts can be identified and selectively
 loaded to ~98% or more accuracy.* The literature says this is achievable but the number depends on what you measure.
 
+**A hit rate on its own is not a claim (D1, §19.4).** `IMPLEMENTATION_RECOMMENDATION.md` §8.1(6) re-scopes the single 98% target below into a roofline bound plus a cost/accuracy/performance triple, and D5 puts that measurement gate after Phase A. That verdict is authoritative; this section supplies the definitions a re-scoped target is measured against.
+
 ### What 98% can mean (pick one, document it)
 - **99.08% expert-cache hit rate** — Fate (2502.12224), using adjacent-layer gate prediction + shallow-layer-favoring
   cache policy; this is a *cache hit* number, not a prediction-accuracy number
@@ -609,6 +615,8 @@ loaded to ~98% or more accuracy.* The literature says this is achievable but the
 ---
 
 ## 5. STRATA LESSONS — WHAT TO COPY, WHAT TO ADAPT, WHAT TO IMPROVE
+
+*Aug-2026 statement. §14 recomputes it with the Sep–Oct 2026 layer and wins where the two differ; D7 (§19.4) adds the 2025–26 local-PC peers.*
 
 ### Copy
 - **Three-tier memory** (VRAM hot expert cache + RAM pinned expert pool + SSD/mapped fallback) — the exact structure
@@ -726,6 +734,8 @@ loaded to ~98% or more accuracy.* The literature says this is achievable but the
 
 ## 8. WHAT'S MISSING FROM THE SPEC — SUMMARY CHECKLIST
 
+*Aug-2026 checklist. §15 recomputes it and wins where the two differ; D9–D11 (§20.3) add the device-class, companion-node and firmware items.*
+
 If the spec file were here, these are the items to verify it addresses. From the goal statement and the repo scan,
 **these are missing or under-specified:**
 
@@ -767,6 +777,8 @@ If the spec file were here, these are the items to verify it addresses. From the
 ---
 
 ## 9. RECOMMENDED BUILD ORDER (FROM SCRATCH, LIGHT ON RAM/VRAM, MULTI-BACKEND)
+
+*Aug-2026 order. §16 recomputes it and wins where the two differ; the executable roadmap and its gates are in `IMPLEMENTATION_RECOMMENDATION.md` §4, not here.*
 
 Order so each step delivers a runnable, measurable artifact before the next adds complexity.
 
@@ -849,6 +861,8 @@ Order so each step delivers a runnable, measurable artifact before the next adds
 ---
 
 ## 10. NOTES / CAVEATS / THINGS TO BE CAREFUL ABOUT
+
+*Aug-2026 caveats. §17 recomputes them and wins where the two differ.*
 
 - **The spec file is not reachable from this sandbox.** This analysis uses the goal statement as the spec. When
   `AI_AGENT_MOE_STREAMING_ENGINE_SPEC.md` is available, re-run the checklist in §8 against it.

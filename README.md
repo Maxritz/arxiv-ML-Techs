@@ -93,22 +93,40 @@ cs.DC, cs.LO, cs.AR and cs.IR using the same taxonomy, with a `Source` column. I
 ## The engineering docs
 
 Eight documents describing one engine (a local, Windows-first, Vulkan, single-user, MoE engine with
-expert disk paging as the v0.1 requirement). They overlap by lineage — read the canonical one first.
+expert disk paging as the v0.1 requirement). Each part of the plan has one owner — the table below says which
+document owns what, so read the owner rather than a copy of it.
 
 | Document | Role |
 |---|---|
-| [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) | **Canonical.** Full blueprint, §§1–20, decisions D1–D11. If two docs disagree, this one wins |
+| [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) | **Canonical.** Full blueprint, §§1–20, decisions D1–D11. If two docs disagree on what the engine is, this one wins |
 | [`IMPLEMENTATION_RECOMMENDATION.md`](IMPLEMENTATION_RECOMMENDATION.md) | What to build vs reuse, in what order, with gates |
 | [`EXPERT_CACHE_V0_1.md`](EXPERT_CACHE_V0_1.md) | Normative interface and data layout for the expert cache |
 | [`FRESH_LLM_ENGINE_ANALYSIS.md`](FRESH_LLM_ENGINE_ANALYSIS.md) | The corrected v0.1 plan and its principles |
 | [`FRESH_LLM_ENGINE_GAPS.md`](FRESH_LLM_ENGINE_GAPS.md) | Prioritized gap register (P0/P1) for v0.1 |
 | [`LLM_ENGINE_COMPONENTS.md`](LLM_ENGINE_COMPONENTS.md) | Paper-per-component reference map with a table of contents |
-| [`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md`](LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md) | Earlier, shorter draft of the blueprint |
-| [`MASTER_LLM_ENGINE_BUILD.md`](MASTER_LLM_ENGINE_BUILD.md) | Shortest draft of the same blueprint |
+| [`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md`](LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md) | Aug-2026 gap register; keeps only its §12–§13 deltas |
+| [`MASTER_LLM_ENGINE_BUILD.md`](MASTER_LLM_ENGINE_BUILD.md) | Component build map (§C), sequencing with dependencies (§D) and the reading index |
 
-`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` and `MASTER_LLM_ENGINE_BUILD.md` share their opening
-section with `ENGINE_MASTER_SPEC.md` because they are earlier, shorter drafts of it. They are kept
-for the parts not yet folded forward, not as alternative plans.
+### Which document owns what
+
+Each part of the plan has one owner. The other documents defer to it.
+
+| Part of the plan | Owner |
+|---|---|
+| Gap analysis §1–§8, taxonomy §2, hardware tiers §3, the 98% definition §4, Strata lessons §14, paper index §11/§13, era decisions D1–D11 (§19.4, §20.3) | `ENGINE_MASTER_SPEC.md` |
+| Substrate choice §1, implement-vs-reuse ranking §2, code availability §3, phases and gates §4, 2024–2026 re-ranking §8, MCU gate F0 §9 | `IMPLEMENTATION_RECOMMENDATION.md` |
+| Component build map §C, sequencing with dependencies §D, "best to implement" §E, reading index | `MASTER_LLM_ENGINE_BUILD.md` |
+| Aug-2026 gap register and its two later deltas (§12–§13) | `LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` |
+| Expert-cache interface and the `L`/`P` layout | `EXPERT_CACHE_V0_1.md` |
+
+Conflicts resolve in that order. If the spec and the roadmap differ on **what the engine is**, the spec wins. If
+they differ on **what to build next**, the roadmap wins. Inside the spec, §15/§16/§17/§14 win over the Aug-2026
+§8/§9/§10/§5, and D1–D11 win over both.
+
+Duplicates folded on 2026-12-09: `MASTER_LLM_ENGINE_BUILD.md` opened with a stale copy of spec §1–§1.3, and
+`LLM_ENGINE_MISSING_COMPONENTS_ANALYSIS.md` carried a near-verbatim copy of spec §§1–§11. Both copies predated
+the `L`/`P` split in spec §1.2, so they disagreed with it. Both are deleted; the missing-components file keeps
+§12–§13, which are written against its own gap register.
 
 [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) is a different engine (PRISM) and a different
 question: for each of its components A–R, which 2026 paper is the best starting reference, with a
