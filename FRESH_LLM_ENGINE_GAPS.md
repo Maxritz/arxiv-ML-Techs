@@ -101,6 +101,8 @@ v0.1 boundary was drawn in about the right place.
 **One correction to the reasoning, not the scope:** §1's "SSD offloading is core" remains true for *capacity*, but 2508.06978 shows SSD
 read energy per bit is far above DRAM's, so SSD tiering is not an efficiency claim. Say capacity, and leave energy as optional telemetry.
 
+The digest entries behind every ID in this section are in `ML-NEW-TECH.md` Part 13 (§54–66) — §54–56 for the cache, memory-hierarchy and serving claims, §63 for edge and SBC.
+
 ## 7. ESP32 / MCU-Class Gap Register
 
 **No new P0 or P1.** The gap list in §1 is unchanged, and no MCU work belongs in v0.1. The scan does add one explicit non-goal and one

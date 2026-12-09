@@ -436,6 +436,8 @@ kernel. The correct output of this section is a shorter scope statement, not mor
 
 All arXiv IDs and paper claims in this document are **leads to verify, not ground truth**. The Mellum2 Technical Report (2605.31268) is the authoritative source for Mellum2.1's architecture. llama.cpp is the authoritative oracle for tokenizer and output validation. Every paper-listed technique should be checked against actual behavior before relying on it.
 
+Every arXiv ID in this document has a backing entry in `ML-NEW-TECH.md` Part 13 (§54–66) — §54–56 for expert caching, memory hierarchy and serving, §60 for routing.
+
 **Priority order for reading:**
 1. Mellum2 Technical Report (2605.31268) - know your target model
 2. llama.cpp source - know your oracle and format

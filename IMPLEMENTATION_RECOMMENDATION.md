@@ -2,7 +2,7 @@
 
 **Decision basis:** implementation-readiness research across (1) difficulty/integration cost per candidate component, (2) reusable
 subsystems vs build-from-scratch, (3) code availability for recent papers, (4) vLLM V1 / SGLang / llama.cpp-ggml practical state. All
-citations are in `ENGINE_MASTER_SPEC.md` §12–§13.
+citations are in `ENGINE_MASTER_SPEC.md` §12–§13. The backing rows are in `ML-NEW-TECH.md` Part 13 (§54–66) — §64 for backends and kernels, §59 for quant formats.
 
 **One-sentence recommendation:** build the **engine substrate on ggml/llama.cpp as the C/C++ tensor+quant+CPU+backend layer**, and implement
 the **MoE router → expert cache → SSD I/O → compute schedule** yourself as the distinctive layer. For GPU serving throughput and multi-tier KV

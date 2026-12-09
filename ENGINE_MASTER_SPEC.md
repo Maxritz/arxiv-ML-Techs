@@ -1673,3 +1673,5 @@ as spec) + Kraken repo scan + Aug 2026 arxiv cs.LG digest (ML-NEW-TECH.md, 992 p
 HOW_IT_WORKS.md + DETAILS.md + Sep–Oct 2026 arxiv layer (surfaced through ~7 Oct 2026) + 2024–2026 full-sweep layer (§19: 367 MoE-tagged papers across the three annual snapshots in `data/`) + ESP32/MCU-class layer
 (§20: the one ESP32-named paper in `data/` plus 15 MCU/extreme-edge papers; scope boundary, not a build phase). Current date:
 November 2026.*
+
+*Every arXiv ID cited in §§1–20 has an entry in `ML-NEW-TECH.md` Part 13 (§54–66) — §54–56 for expert caching, memory hierarchy and serving, §57–60 for KV, speculation, quantization and routing, §61–66 for attention, target models, edge, kernels, training and tooling.*

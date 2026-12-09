@@ -143,6 +143,8 @@ The corpus has useful ideas, but don't cargo-cult:
 
 Treat all 40+ arXiv IDs as research leads to verify against llama.cpp behavior, not ground truth.
 
+The digest entries behind them are in `ML-NEW-TECH.md` Part 13 (§54–66) — §54 for expert prediction and caching, §55 for SSD offload and tiering.
+
 ## 8. Immediate Next Steps
 
 1. **[BLOCKER]** Confirm `llama.cpp` can run Mellum2.1 and produce outputs we can compare against

@@ -815,6 +815,8 @@ Order so each step delivers a runnable, measurable artifact before the next adds
 
 ## 11. KEY PAPER INDEX (arXiv IDs → short name)
 
+*Every ID below has an entry in `ML-NEW-TECH.md` Part 13 (§54–66) — §54–56 for expert caching, memory hierarchy and serving, §57–59 for KV, speculation and quantization.*
+
 **Inference engines / serving:** PagedAttention 2309.06180 · SGLang/RadixAttention 2312.07104 · FlashInfer 2501.01005 ·
 BatchLLM 2412.03594 · HiSparse 2608.07009 · OasisKV 2608.08097 · Cascade 2608.06557 · ATSInfer 2607.10183 ·
 DualDecoder 2607.26475 · vLLM V1 (2026) · LLM Serving in the Wild 2608.03036 · WAIT scheduler 2608.06135 ·

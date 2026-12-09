@@ -405,6 +405,8 @@ C.3a takeaway: easiest on paged cache = DeferKv, then KVFetch. TaSQ/Dual-QK/Anch
 5. Then if VRAM/decode matter: one aggressive KV format + speculative decoding (DLoop first, then H-Spec/BitNest/EDR/SEED as bottleneck dictates).
 6. Then if multi-card/low-end matter: simple sharding -> CoMoE if communication dominates + HiNa-MoE AMX (Intel) + BITCOS ternary + TierKV/mzCache + DySCo/Cascadia/EdgeAgent.
 
+Every citation here resolves to an entry in `ML-NEW-TECH.md` Part 13 (§54–66), one row per paper the eight docs cite.
+
 All citations are in Part A (ENGINE_MASTER_SPEC.md) sections 12-13; code-availability findings are in Part B (IMPLEMENTATION_RECOMMENDATION.md) section 3; the substrate decision + implement/reuse ranking + phased roadmap + 98% path + what-not-to-do are in Part B sections 1, 2, 4, 5, 6, 7.
 
 ---

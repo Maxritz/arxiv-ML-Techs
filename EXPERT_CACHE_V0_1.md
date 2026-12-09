@@ -472,6 +472,7 @@ Explicitly not in this interface, each with the reason it is deferred rather tha
 | `ENGINE_MASTER_SPEC.md` | §4 | the metrics here are the two numbers §4 requires |
 | `FRESH_LLM_ENGINE_GAPS.md` | §3 gates | Gate B/C conditions; §5 step 5 is `L` then `P` |
 | `ML-NEW-TECH.md` | §32.1, §32.8 | PSR mechanism and the mapping table this design follows |
+| `ML-NEW-TECH.md` | Part 13 §54–55 | Backing rows for every ID cited here: §54 expert prediction/caching/eviction, §55 memory hierarchy |
 
 
 ---
