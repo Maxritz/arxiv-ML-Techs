@@ -23,7 +23,11 @@ latency or energy is in; work that only moves benchmark accuracy is mostly out.
 | Running a big model on a small machine (VRAM, disk streaming, CPU, offload) | [`ML-NEW-TECH.md`](ML-NEW-TECH.md) §13–18, then §14, §32 |
 | A dense model bigger than the machine, without quantizing it | Part 14 §67–73 (streaming, overlap, activation-aware loading, depth, tensor networks) |
 | KV cache: compression, quantization, eviction, cross-model reuse | §1, §19–20, §29, §38 |
-| Mixture-of-Experts: routing, paging, offloaded decode | §5, §25, §31–32, §39 |
+| Mixture-of-Experts: routing, paging, offloaded decode | §5, §25, §31–32, §39, then Part 15 §74–80 — the full offload lineage from 2023 to Dec 2026 |
+| MoE streaming: expert caches, SSD and unified-memory tiers, prefetching that was measured to fail | Part 15 §74–§76, §80 |
+| DeepSeek V4 (not V4.1): architecture and the serving papers that target it | Part 15 §81 |
+| Qwen-family models under streaming, offload and low VRAM | Part 15 §82 |
+| Newer surveys, position papers and engine-level systems | Part 15 §83–§85 |
 | Quantization and low-bit kernels | §6, §22, §35, §41, §53 |
 | Speculative decoding / multi-token prediction | §23, §33, §43, §58 |
 | Serving, scheduling, prefill–decode disaggregation | §7, §24, §34, §42 |
@@ -40,8 +44,8 @@ latency or energy is in; work that only moves benchmark accuracy is mostly out.
 
 ## The digest — `ML-NEW-TECH.md`
 
-One file, fourteen parts. Parts 1–8 are dated batches read as news; Parts 9–14 are method-level,
-organized by mechanism rather than by date. Section numbers run 1–73 across the whole file.
+One file, fifteen parts. Parts 1–8 are dated batches read as news; Parts 9–15 are method-level,
+organized by mechanism rather than by date. Section numbers run 1–86 across the whole file.
 
 | Part | Sections | Window | What it answers |
 |---|---|---|---|
@@ -59,13 +63,17 @@ organized by mechanism rather than by date. Section numbers run 1–73 across th
 | 12 | §48–53 | MCU and extreme edge | Why microcontrollers are a scope boundary, not a target |
 | 13 | §54–66 | the eight docs' citation base (211 papers) | What each paper the docs cite actually claims, grouped by mechanism |
 | 14 | §67–73 | targeted, resolved 2026-12-09 | Running a dense model that does not fit, without low-bit quantization — four levers, and where each has been measured to lose |
+| 15 | §74–86 | targeted, resolved 2026-12-10 | Four themes mined by subject rather than by date: MoE streaming and expert offload (115 rows, 107 papers), DeepSeek V4 only, Qwen-family streaming, and the newer surveys, positions and systems |
 
 Each part opens with its scope note (source, window, how many papers survived filtering, what
 changed) and closes with takeaways. Part 11 and Part 12 each state their snapshot files by name;
 Part 13 is not a batch at all — it exists to back the docs' citations, so its intro states the
 resolution date and method instead of a snapshot window. Part 14 is the other exception: a
 mechanism part assembled against a question (what is left when low-bit formats are excluded) rather
-than against a fetch window.
+than against a fetch window. Part 15 is the third: four themes searched separately on arXiv and then
+regrouped by mechanism, spanning 2023–Dec 2026 on purpose, with DeepSeek V4.1 excluded by scope and
+every number taken from the abstract rather than the body. Its §86 states the count per theme and the
+papers it cross-references instead of repeating.
 
 ## The mechanism taxonomy — `classified/`
 
