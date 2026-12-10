@@ -3,15 +3,19 @@
 Two filtered tables of the CPU papers in [`ML-NEW-TECH.md`](ML-NEW-TECH.md): one by engine part, one
 restricted to results that were measured on real CPU or hybrid CPU–GPU hardware.
 
-**What this file is.** A digest of digest entries, not new reading. Every row restates a paper that
-already has an entry in `ML-NEW-TECH.md`; the arXiv ID links there, and the ID resolves on
-`arxiv.org`. Nothing was re-read for this file, so a row is only as good as its digest entry.
+**What this file is.** A digest of digest entries. Every row restates a paper that already has an entry
+in `ML-NEW-TECH.md`; the arXiv ID links there, and the ID resolves on `arxiv.org`. One row is the
+exception: AdaptiveSD (2607.03876) was read from its v1 PDF on 2026-12-10, because its abstract states
+no number at all. Those figures are labelled `body` and are not comparable with the abstract figures
+around them, since an abstract is where authors put their best case.
 
 **Conventions.** Same as the rest of the repo:
 
 - Numbers are author-reported, from the abstract, on the authors' own hardware and workload. They are
   leads, not facts, and are not comparable across rows.
 - `none` means the abstract states no number. It does not mean the paper is weak.
+- `body` marks a number taken from the paper text rather than the abstract. There is one such row, and
+  it is marked because the repo's normal rule is abstract-only.
 - Every number carries its condition. A ratio without its workload, batch or cache size is not a result.
 - Title is short. The theme tag is in the mechanism column: `[quant]`, `[kv]`, `[prefill]`, `[moe]`,
   `[spec]`, `[mtp]`, `[engine]`, `[measurement]`, `[negative]`.
@@ -73,7 +77,7 @@ from Parts 2, 5, 6 and §33, §39, §43, §47, §53, §55, §58, §59, §63, §6
 | [2603.19289](https://arxiv.org/abs/2603.19289) | Speculating experts | [spec] Speculates which experts the next tokens need, not which tokens to draft | Up to 14% lower TPOT than on-demand CPU loading | Prefetch accuracy |
 | [2508.21706](https://arxiv.org/abs/2508.21706) | SpecMoEOff | [spec] Uses the verify window as cover for expert transfer | Up to 2.5× decode throughput over state-of-the-art MoE offloading | Hiding the transfer |
 | [2510.10302](https://arxiv.org/abs/2510.10302) | SP-MoE | [spec] Draft model as a prefetch oracle, with a cutoff layer that bounds prefetch depth | 1.07–3.5× TPOT (v3 abstract) | Prefetch accuracy |
-| [2607.03876](https://arxiv.org/abs/2607.03876) | AdaptiveSD | [spec] Rule hierarchy plus a learned draft controller, built for GGUF models on pure CPU | none | CPU-constrained speculation |
+| [2607.03876](https://arxiv.org/abs/2607.03876) | AdaptiveSD | [spec] Rule hierarchy plus a learned draft controller, built for GGUF models on pure CPU | body: 0.375× → 0.431× speculative speedup over three runs, so below 1; wasted draft compute 18.4–21.8%; mean inter-token latency 618–781 ms | CPU-constrained speculation |
 | [2611.08697](https://arxiv.org/abs/2611.08697) | CPU micro-architecture for agents | [measurement] Sweeps P-core frequency, uncore, active cores and SMT on an Intel edge CPU | P-core 2.5 → 5.5 GHz gives 1.154× single-agent and 1.341× eight-agent latency | CPU-side agent latency |
 | [2603.12465](https://arxiv.org/abs/2603.12465) | TaxBreak | [measurement] Decomposes host-visible orchestration cost into its three layers | MoE dispatches 8–11× more kernels per token than dense; a faster host cuts orchestration 10–29% and latency up to 14% | Host-side overhead |
 | [2606.10154](https://arxiv.org/abs/2606.10154) | Quality is not a safety proxy | [negative] Audits 7-level GGUF ladders across 6 families; quality and refusal decouple | Refusal rate drops 12–68 percentage points while benchmark quality stays stable | Safety under GGUF |
@@ -82,12 +86,54 @@ from Parts 2, 5, 6 and §33, §39, §43, §47, §53, §55, §58, §59, §63, §6
 | [2312.17238](https://arxiv.org/abs/2312.17238) | MoE offloading | [moe] Parameter offload plus the observation that a sparse layer needs fewer bytes per token | none | The start of the line |
 | [2602.09113](https://arxiv.org/abs/2602.09113) | Energy savings from speculation | [measurement] Benchmarks energy, not latency, across model size, strategy and dataset | none | What speculation papers omit |
 
-**Rows without a measured number:** four — Drop-by-Drop, AdaptiveSD, MoE offloading (2312.17238) and
-the speculation energy study. Of those, two are worth fetching from arXiv: AdaptiveSD (2607.03876),
-because it is the only entry here for speculative decoding on a pure-CPU GGUF stack, and 2312.17238,
-because every later offload paper is measured against it and its abstract carries no number. The other
-two are unlikely to add one: Drop-by-Drop is a format paper, and the energy study is a survey of
-others' results.
+**Rows without a measured number:** three — Drop-by-Drop, MoE offloading (2312.17238) and the
+speculation energy study. AdaptiveSD was the fourth and was fetched; its numbers are in the section
+below. Of the three that remain, one is worth fetching: 2312.17238, because every later offload paper
+is measured against it. The other two are unlikely to add one: Drop-by-Drop is a format paper, and the
+energy study is a survey of others' results.
+
+---
+
+## AdaptiveSD (2607.03876), read from the PDF
+
+This paper is the only entry here for speculative decoding on a pure-CPU GGUF stack, and its abstract
+names its metrics without giving one value for them. The v1 PDF does report values. These are `body`
+numbers, on one laptop, over short runs — read them as one measurement, not as a benchmark.
+
+**Setup (paper's Table 1 and §3.6).** HP EliteBook 850 G4; Intel Core i5-7300U at 2.60 GHz, 2 cores and
+4 threads; 24 GB DDR4-2133, dual channel. Target Qwen3.5-2B at UD-Q4_K_XL, draft Qwen3.5-0.8B at
+Q4_0, `llama-cpp-python` GGUF backend, 4,096-token context, threads set to half the logical CPUs and
+not pinned. Benchmarks run 128 tokens per prompt.
+
+| Metric | Value | Condition |
+|---|---|---|
+| Mean inter-token latency | 752, 781, 618 ms | Three GGUF runs; the drop is a cache-warming trend across runs |
+| P95 inter-token latency | 2,242, 2,089, 1,806 ms | Same runs |
+| P99 inter-token latency | 3,366, 2,634, 2,388 ms | Same runs; the cause of the tail is not isolated |
+| P95 / mean latency ratio | 2.57×, 3.09×, 2.86× | Above the paper's own 2.5× safety line in every run |
+| Wasted draft compute (WCF) | 18.4–21.8% | Draft tokens proposed but rejected; efficiency 78.2–81.7% |
+| Draft acceptance rate | 65.0–70.7% | Higher than the paper's simulator, which sits near 52% |
+| Speculative speedup | 0.375× → 0.431× | Over the three main runs: below 1, so slower than plain decoding |
+| Speculative speedup, eight methods | 0.535×–0.771× | n = 15 runs, every method including its own policies below 1 |
+| Controller overhead | 0.057 ms per step, 0.098 ms for the full pipeline | Against ~700 ms mean latency, so about 0.01% |
+
+**What these numbers say.** Three things, and the first is the important one:
+
+1. **On this machine, speculation lost to plain decoding.** Every method tested — the paper's four
+   policies and four external baselines — stayed below unity speedup. The authors attribute it to
+   per-step verification cost on a 2-core CPU, not to any one policy.
+2. **The wasted-draft figure is real and useful.** 18.4–21.8% of drafted tokens were thrown away, and
+   the controller kept it under its own 25% line. Compare this with papers that report only acceptance
+   length. This is the number to quote for wasted draft compute on CPU.
+3. **The latency tail is the risk, and it is unexplained.** Mean 618–781 ms against P95 1.8–2.2 s. The
+   paper names bandwidth contention and OS scheduling jitter as candidates and says it cannot separate
+   them. A per-token timeout in a real engine would fire on those steps.
+
+**What to distrust.** The 1.303× speedup that appears earlier in the paper (15.63 TPS against a 12.0 TPS
+baseline) comes from the paper's *simulator*, not the laptop, so it is not a hardware result and is not
+in the tables here. The GGUF runs are three runs of 128 tokens per prompt, on an unpinned 2-core CPU, and
+the authors state their logs do not record the CPU model, RAM speed, OS or exact GGML build, so the exact
+figures cannot be reproduced even by them.
 
 ---
 
@@ -100,6 +146,8 @@ of the measured path. Excluded on purpose:
 - Simulated or modelled hardware: ExaGEMM (gem5), TriMoE, the replay audit, and the HBF papers.
 - The Pi 5 KV audit, which reports no win.
 - Papers with no number in the abstract.
+- AdaptiveSD, which has numbers but measured no win: its speedup stayed below 1 on a 2-core CPU. The
+  figures are in the AdaptiveSD section above instead.
 
 Order is largest speed ratio first, then the percent-only and memory-only wins. The order mixes
 metrics — a decode ratio and a TTFT percent are not the same claim — so read the win column, not the
