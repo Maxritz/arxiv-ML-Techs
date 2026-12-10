@@ -37,6 +37,7 @@ latency or energy is in; work that only moves benchmark accuracy is mostly out.
 | Cost and energy modelling (measure before you optimize) | §44 |
 | GPUs that are not NVIDIA (Vulkan, Metal, WebGPU, iGPU) | Part 4, §47 |
 | Microcontrollers and the extreme edge (ESP32, Cortex-M, RP2040) | Part 12 §48–53, [`classified/C_portable_exec.md`](classified/C_portable_exec.md) |
+| CPU and hybrid CPU–GPU inference, with and without a measured win | [`CPU_INFERENCE_TABLES.md`](CPU_INFERENCE_TABLES.md) |
 | Building the engine itself | [`ENGINE_MASTER_SPEC.md`](ENGINE_MASTER_SPEC.md) → [`IMPLEMENTATION_RECOMMENDATION.md`](IMPLEMENTATION_RECOMMENDATION.md) |
 | What a component of a named engine should cite | [`LLM_ENGINE_COMPONENTS.md`](LLM_ENGINE_COMPONENTS.md), [`PRISM_2026_PAPER_MAP.md`](PRISM_2026_PAPER_MAP.md) |
 | The paper behind a claim one of the eight docs makes | Part 13 §54–66 — the citation base for those docs |
