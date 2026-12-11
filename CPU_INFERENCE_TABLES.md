@@ -4,18 +4,19 @@ Two filtered tables of the CPU papers in [`ML-NEW-TECH.md`](ML-NEW-TECH.md): one
 restricted to results that were measured on real CPU or hybrid CPU–GPU hardware.
 
 **What this file is.** A digest of digest entries. Every row restates a paper that already has an entry
-in `ML-NEW-TECH.md`; the arXiv ID links there, and the ID resolves on `arxiv.org`. One row is the
-exception: AdaptiveSD (2607.03876) was read from its v1 PDF on 2026-12-10, because its abstract states
-no number at all. Those figures are labelled `body` and are not comparable with the abstract figures
-around them, since an abstract is where authors put their best case.
+in `ML-NEW-TECH.md`; the arXiv ID links there, and the ID resolves on `arxiv.org`. Two rows are the
+exception: AdaptiveSD (2607.03876) and MoE offloading (2312.17238) were read from their v1 PDFs on
+2026-12-10, because their abstracts state no number at all. Those figures are labelled `body` and are
+not comparable with the abstract figures around them, since an abstract is where authors put their
+best case.
 
 **Conventions.** Same as the rest of the repo:
 
 - Numbers are author-reported, from the abstract, on the authors' own hardware and workload. They are
   leads, not facts, and are not comparable across rows.
 - `none` means the abstract states no number. It does not mean the paper is weak.
-- `body` marks a number taken from the paper text rather than the abstract. There is one such row, and
-  it is marked because the repo's normal rule is abstract-only.
+- `body` marks a number taken from the paper text rather than the abstract. There are two such rows,
+  and they are marked because the repo's normal rule is abstract-only.
 - Every number carries its condition. A ratio without its workload, batch or cache size is not a result.
 - Title is short. The theme tag is in the mechanism column: `[quant]`, `[kv]`, `[prefill]`, `[moe]`,
   `[spec]`, `[mtp]`, `[engine]`, `[measurement]`, `[negative]`.
@@ -83,14 +84,13 @@ from Parts 2, 5, 6 and §33, §39, §43, §47, §53, §55, §58, §59, §63, §6
 | [2606.10154](https://arxiv.org/abs/2606.10154) | Quality is not a safety proxy | [negative] Audits 7-level GGUF ladders across 6 families; quality and refusal decouple | Refusal rate drops 12–68 percentage points while benchmark quality stays stable | Safety under GGUF |
 | [2505.06461](https://arxiv.org/abs/2505.06461) | Challenging GPU dominance | [negative] A 1B model on an iPhone: CPU-only against GPU-accelerated llama.cpp | 17 tok/s CPU-only (two threads, F16) versus 12.8 tok/s with the GPU | The accelerator does not always win |
 | [2511.07425](https://arxiv.org/abs/2511.07425) | LLM inference on single-board computers | [measurement] 25 quantized models across Pi 4, Pi 5 and Orange Pi 5 Pro on two runtimes | Boards serve up to 1.5B reliably; Llamafile reaches up to 4× the throughput at 30–40% lower power than Ollama | Runtime choice moves the edge |
-| [2312.17238](https://arxiv.org/abs/2312.17238) | MoE offloading | [moe] Parameter offload plus the observation that a sparse layer needs fewer bytes per token | none | The start of the line |
+| [2312.17238](https://arxiv.org/abs/2312.17238) | MoE offloading | [moe] Parameter offload plus LRU expert cache and next-layer expert prefetch | body: 2.09–3.06 tok/s for Mixtral-8x7B at batch 1, 2.2–3.2× naive offloading, inside 12–16 GB VRAM | The start of the line |
 | [2602.09113](https://arxiv.org/abs/2602.09113) | Energy savings from speculation | [measurement] Benchmarks energy, not latency, across model size, strategy and dataset | none | What speculation papers omit |
 
-**Rows without a measured number:** three — Drop-by-Drop, MoE offloading (2312.17238) and the
-speculation energy study. AdaptiveSD was the fourth and was fetched; its numbers are in the section
-below. Of the three that remain, one is worth fetching: 2312.17238, because every later offload paper
-is measured against it. The other two are unlikely to add one: Drop-by-Drop is a format paper, and the
-energy study is a survey of others' results.
+**Rows without a measured number:** two — Drop-by-Drop and the speculation energy study. AdaptiveSD and
+MoE offloading (2312.17238) were the other two and were fetched; their numbers are in the two sections
+below. The two that remain are unlikely to add one: Drop-by-Drop is a format paper, and the energy study
+is a survey of others' results.
 
 ---
 
@@ -137,6 +137,66 @@ figures cannot be reproduced even by them.
 
 ---
 
+## MoE offloading (2312.17238), read from the PDF
+
+This is the paper that starts the offload line: Mixtral-8x7B with the expert weights out of accelerator
+memory. Its abstract names no number and it predates the papers in Table 2, so it is read here from the
+v1 PDF. These are `body` numbers.
+
+**Setup (§4.3).** Mixtral-8x7B and Mixtral-8x7B-Instruct, 46.7 B parameters, of which 45.1 B (96.6%)
+are experts. Attention layers at 4-bit HQQ, experts at 2-bit or 3-bit. Batch 1, sampling on
+OpenAssistant conversations. Four machines: A100-80GB-SXM as a reference, RTX 3080 Mobile 16 GB over
+PCIe 4.0, RTX 3060 12 GB over PCIe 3.0, and a free-tier Colab T4 16 GB over PCIe 3.0 — except the 3-bit
+runs, which used a Microsoft Azure T4. LRU cache size k = 2 on the 3060, k = 4 on the other GPUs. The
+expert buffers are split between host RAM and VRAM, the host part pinned.
+
+All values are tokens per second from the paper's Table 2.
+
+| Configuration | A100-80GB | 3080 Mobile | 3060 | T4 |
+|---|---|---|---|---|
+| Full method, 2-bit experts | 3.06 | 2.66 | 2.28 | 2.09 |
+| No expert pre-loading, 2-bit | 2.92 | 2.23 | 2.05 | 1.57 |
+| No LRU cache and no pre-loading, 2-bit | 2.27 | 1.76 | 1.55 | 1.17 |
+| Naive offloading (`accelerate`), 2-bit | 1.39 | 1.06 | 0.92 | 0.66 |
+| Full method, 3-bit experts | 2.85 | 2.48 | 2.04 | 1.60 |
+| Naive offloading (`accelerate`), 3-bit | 1.25 | 0.91 | 1.79 | 0.58 |
+
+| Derived ratio | A100-80GB | 3080 Mobile | 3060 | T4 |
+|---|---|---|---|---|
+| Full method over naive offloading, 2-bit | 2.20× | 2.51× | 2.48× | 3.16× |
+| Full method over naive offloading, 3-bit | 2.28× | 2.71× | 1.14× | 2.76× |
+| Full method over no-cache path, 2-bit | 1.35× | 1.51× | 1.47× | 1.79× |
+| Pre-loading alone, 2-bit | 1.05× | 1.19× | 1.11× | 1.34× |
+
+**Model size and quality (paper's Table 1).** 4-bit attention with 2-bit experts gives 17.54 GB,
+WikiText2 4.61 and MMLU 65.58%. With 3-bit experts it gives 21.37 GB, WikiText2 4.05 and MMLU 68.47%.
+The all-4-bit model is 23.99 GB and 69.11% MMLU, so the 2-bit mix costs 3.5 MMLU points.
+
+**What these numbers say.** Two things:
+
+1. **The method, not the GPU, sets the rate.** The 3060 desktop at 2.28 tok/s nearly matches the 3080
+   Mobile at 2.66 tok/s, because both wait on host-to-device copies over PCIe. The authors say this
+   themselves.
+2. **The LRU cache does most of the work, and pre-loading does the rest.** Taking the LRU cache away
+   costs 1.35–1.79×; switching pre-loading off on top of the cache costs another 1.05–1.34×, most on
+   the T4. The cache and pre-loading recall rates themselves appear only as figures in the paper, with
+   no value in the text, so the token rates are the only quotable result.
+
+**What to distrust.** Four things:
+
+- **The 1.79 cell for 3-bit on the 3060 is most likely a typo for 0.79.** It breaks the row: 0.91 on the
+  3080 Mobile and 0.58 on the T4, and the 3-bit model is smaller than the 2-bit one, so a slower naive
+  baseline is not plausible. That cell gives 1.14× where the same comparison gives 2.3–2.8× elsewhere.
+  Do not quote it. The 1.14× row above is printed only to show what the cell implies.
+- **The introduction says "2-3 tokens per second"; Table 2 and §4.3 say 2-4.** The top value is 3.06.
+  Quote the table, not the introduction.
+- **The T4 column mixes two machines.** The 3-bit runs came from an Azure T4, not the free Colab T4.
+- **The baseline is naive per-layer offloading.** A strawman, but in 2023 there was no tuned MoE
+  offload engine to compare against, so the 2.2–3.2× is a gap to the obvious wrong way, not to the
+  state of the art. Later papers cite this one for the mechanism and re-measure the baseline.
+
+---
+
 ## Table 2 — Measured wins on real CPU or hybrid CPU–GPU hardware
 
 Only rows where a speed or memory win was measured on real CPU, or on a machine where the CPU is part
@@ -148,6 +208,8 @@ of the measured path. Excluded on purpose:
 - Papers with no number in the abstract.
 - AdaptiveSD, which has numbers but measured no win: its speedup stayed below 1 on a 2-core CPU. The
   figures are in the AdaptiveSD section above instead.
+- MoE offloading (2312.17238), whose 2.2–3.2× is against naive per-layer offloading and not a tuned
+  engine. Its figures are in its own section above.
 
 Order is largest speed ratio first, then the percent-only and memory-only wins. The order mixes
 metrics — a decode ratio and a TTFT percent are not the same claim — so read the win column, not the
