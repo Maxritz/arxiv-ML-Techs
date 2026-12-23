@@ -1175,7 +1175,7 @@ PSRAM, and the models that do fit (§48, §49) are 10^6–10^8 parameters, not 1
 
 ---
 
-## Part 13 — The engineering docs' citation base (211 papers)
+## Part 13 — The engineering docs' citation base (268 papers)
 
 The eight engine docs cite 211 arXiv IDs that Parts 1–12 never carried an entry for: the digest could not back a claim with a link, and a reader following the docs had nowhere in this file to check what the paper actually said. This part closes that gap. Each of the 211 IDs was resolved against arXiv on 2026-12-02 — all 211 exist, none were fabricated, and none duplicated a paper already linked above — and every entry is written from the paper's own abstract, with the title as arXiv returns it.
 
@@ -1478,6 +1478,70 @@ The remainder: two tokenizer-boundary papers the docs cite when arguing that a t
 | 1 | [2601.23223](https://arxiv.org/abs/2601.23223) | A Practical Study of the Partial Token Problem | A prompt ending mid-token distorts next-token prediction — a user-visible artifact of the text/token mismatch that a byte-level engine must handle deliberately. *Reported:* in Chinese up to 25% of word boundaries do not align with token boundaries. |
 | 2 | [2607.01239](https://arxiv.org/abs/2607.01239) | Breaking Safety at the Token Boundary: BPE Fragmentation | BPE splits safety-critical words into sub-word pieces, and optimising for that fragmentation flips refusal behaviour without changing what a human reads. *Reported:* first-token refusal flipped on 80–100% of refused HarmBench prompts across five model families, 48% of flips producing harmful output. |
 | 3 | [2610.03394](https://arxiv.org/abs/2610.03394) | EdgeAgent: On-Device Multi-Agent Orchestration on Unified Memory | The memory-bound decode phase causes bus contention on unified-memory SoCs, so agents must be scheduled *and* the CPU/GPU split chosen together. *Reported:* 1.29× from UMA-aware execution alone over batched speculative decoding, 1.77× for the full system on an Apple M4 under extreme tool-use latency. |
+
+## Part 13 addendum — ROCmInfer / RDNA2 engine docs' citation base (57 papers)
+
+Entries for the 57 arXiv IDs cited in the four engineering docs (ARXIV_RDNA2_OPTIMIZATION_PLAN, DEBATE_SPEC_KV_ENGRAM, EXTENSION_LEVERAGE_AND_INNOVATION, LONG_CONTEXT_KV_NOTES) that Parts 1-12 did not already carry. Each is resolved against arXiv and written from its abstract, with author-reported numbers and conditions.
+
+| # | arXiv | Title | What it does |
+|---|-------|-------|--------------|
+| 1 | [2101.03961](https://arxiv.org/abs/2101.03961) | Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity | Simplifies MoE routing and training; up to 7x pre-training speedup on T5; scales to trillion parameters at constant per-token compute. |
+| 2 | [2205.14135](https://arxiv.org/abs/2205.14135) | FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness | IO-aware exact attention via tiling; fewer HBM reads/writes; 2-4x speedup; enables long context (16K/64K). |
+| 3 | [2206.09557](https://arxiv.org/abs/2206.09557) | LUT-GEMM: Quantized Matrix Multiplication based on LUTs for Efficient Inference in Large-Scale Generative Language Models | Weight-only LUT GEMM removes on-the-fly dequant; 2.1x token generation on OPT-175B at 3-bit. |
+| 4 | [2211.10438](https://arxiv.org/abs/2211.10438) | SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models | Migrates quantization difficulty from activations to weights; W8A8; up to 1.56x speedup and 2x memory reduction. |
+| 5 | [2211.17192](https://arxiv.org/abs/2211.17192) | Fast Inference from Transformers via Speculative Decoding | Draft-then-verify; 2-3x acceleration on T5-XXL with identical outputs. |
+| 6 | [2301.03598](https://arxiv.org/abs/2301.03598) | Stream-K: Work-centric Parallel Decomposition for Dense Matrix-Matrix Multiplication on the GPU | Partitions inner-loop iterations across CTAs; up to 14x peak speedup; single tile size per precision. |
+| 7 | [2305.13245](https://arxiv.org/abs/2305.13245) | GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints | Grouped-query attention; quality near multi-head, speed near multi-query. |
+| 8 | [2307.08691](https://arxiv.org/abs/2307.08691) | FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning | Better work partitioning; ~2x over FlashAttention; 50-73% of peak FLOPs. |
+| 9 | [2311.01282](https://arxiv.org/abs/2311.01282) | FlashDecoding++: Faster Large Language Model Inference on GPUs | Async softmax, flat GEMM double buffering, heuristic dataflow; up to 4.86x/2.18x on NVIDIA/AMD. |
+| 10 | [2311.08252](https://arxiv.org/abs/2311.08252) | REST: Retrieval-Based Speculative Decoding | Training-free drafting from suffix/context retrieval; 1.62-2.36x on code/text. |
+| 11 | [2312.06635](https://arxiv.org/abs/2312.06635) | Gated Linear Attention Transformers with Hardware-Efficient Training | Chunkwise parallel GLA; faster than FlashAttention-2; length generalization. |
+| 12 | [2401.10774](https://arxiv.org/abs/2401.10774) | Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads | Extra decoding heads for parallel multi-token prediction; 2.2-3.6x. |
+| 13 | [2401.18079](https://arxiv.org/abs/2401.18079) | KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization | Per-channel key, pre-RoPE key quant, non-uniform, dense-and-sparse outliers; <0.1 PPL at 3-bit; 1M context on A100. |
+| 14 | [2402.02750](https://arxiv.org/abs/2402.02750) | KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache | 2-bit KV cache; per-channel key/per-token value; 2.6x less peak memory, 2.35-3.47x throughput. |
+| 15 | [2402.04396](https://arxiv.org/abs/2402.04396) | QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks | Hadamard incoherence + E8 lattice codebooks + fine-tuning; extreme compression. |
+| 16 | [2402.17762](https://arxiv.org/abs/2402.17762) | Massive Activations in Large Language Models | Few activations 1e4-1e5x larger than median; act as biases/attention sinks. |
+| 17 | [2402.17764](https://arxiv.org/abs/2402.17764) | The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits | Ternary weights {-1,0,1}; matches FP16 at same size and tokens. |
+| 18 | [2403.02310](https://arxiv.org/abs/2403.02310) | Sarathi-Serve: Taming Throughput-Latency Tradeoff with Chunked Prefills | Chunked prefill, stall-free scheduling; 2.6-5.6x serving capacity. |
+| 19 | [2404.00456](https://arxiv.org/abs/2404.00456) | QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs | Hadamard rotations remove outliers; end-to-end 4-bit incl. KV cache; <0.47 PPL loss. |
+| 20 | [2404.19737](https://arxiv.org/abs/2404.19737) | Better & Faster Large Language Models via Multi-token Prediction | Predict n future tokens; 12% more HumanEval; up to 3x faster inference. |
+| 21 | [2405.04532](https://arxiv.org/abs/2405.04532) | QServe: W4A8KV4 Quantization and System Co-design for Efficient LLM Serving | Progressive quantization; 1.2-3.5x throughput over TensorRT-LLM. |
+| 22 | [2405.16406](https://arxiv.org/abs/2405.16406) | SpinQuant: LLM Quantization with Learned Rotations | Learned rotations; 4-bit W/A/KV; closes gap to full precision. |
+| 23 | [2405.21060](https://arxiv.org/abs/2405.21060) | Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality | Mamba-2; 2-8x faster than Mamba. |
+| 24 | [2406.19707](https://arxiv.org/abs/2406.19707) | InfiniGen: Efficient Generative Inference of Large Language Models with Dynamic KV Cache Management | Prefetch only essential KV entries; up to 3x over prior. |
+| 25 | [2408.10284](https://arxiv.org/abs/2408.10284) | AdapMoE: Adaptive Sensitivity-based Expert Gating and Management for Efficient MoE Inference | Adaptive expert gating; 25% fewer activated experts, 1.35x. |
+| 26 | [2408.11743](https://arxiv.org/abs/2408.11743) | MARLIN: Mixed-Precision Auto-Regressive Parallel Inference on Large Language Models | Mixed-precision GEMM; up to 4x speedup at batch 16-32. |
+| 27 | [2410.02367](https://arxiv.org/abs/2410.02367) | SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration | 8-bit attention quantization; 2.1x/2.7x over FlashAttention2/xformers; negligible accuracy loss. |
+| 28 | [2410.09426](https://arxiv.org/abs/2410.09426) | FlatQuant: Flatness Matters for LLM Quantization | Learnable affine transforms for flatness; W4A4 <1% loss; 2.3x prefill speedup. |
+| 29 | [2411.05894](https://arxiv.org/abs/2411.05894) | SSSD: Simply-Scalable Speculative Decoding | Training-free n-gram speculative decoding; up to 2.9x latency reduction. |
+| 30 | [2411.10958](https://arxiv.org/abs/2411.10958) | SageAttention2: Efficient Attention with Thorough Outlier Smoothing and Per-thread INT4 Quantization | INT4 QK + FP8 PV attention; 3x/4.5x over FlashAttention2/xformers on RTX4090. |
+| 31 | [2501.10375](https://arxiv.org/abs/2501.10375) | DAOP: Data-Aware Offloading and Predictive Pre-Calculation for Efficient MoE Inference | Data-aware offloading + predictive pre-calc; up to 8.2x. |
+| 32 | [2501.16103](https://arxiv.org/abs/2501.16103) | Static Batching of Irregular Workloads on GPUs: Framework and Application to Efficient MoE Model Inference | Grouped MoE kernel; 91-95% of peak Tensor Core throughput. |
+| 33 | [2501.16383](https://arxiv.org/abs/2501.16383) | RotateKV: Accurate and Robust 2-Bit KV Cache Quantization for LLMs via Outlier-Aware Adaptive Rotations | 2-bit KV via outlier-aware rotations; <0.3 PPL. |
+| 34 | [2502.02617](https://arxiv.org/abs/2502.02617) | PolarQuant: Quantizing KV Caches with Polar Transformation | Polar transform KV quantization; >4.2x compression. |
+| 35 | [2502.11880](https://arxiv.org/abs/2502.11880) | BitNet.cpp: Efficient Edge Inference for Ternary LLMs | Ternary LUT + I2_S; up to 6.25x over full-precision baselines. |
+| 36 | [2504.12285](https://arxiv.org/abs/2504.12285) | BitNet b1.58 2B4T Technical Report | First open native 1-bit 2B LLM trained on 4T tokens. |
+| 37 | [2506.04708](https://arxiv.org/abs/2506.04708) | STAND: Accelerated Test-Time Scaling with Model-Free Speculative Sampling | Model-free speculative sampling; 60-65% latency reduction. |
+| 38 | [2506.13329](https://arxiv.org/abs/2506.13329) | EAQuant: Enhancing Post-Training Quantization for MoE Models via Expert-Aware Optimization | MoE PTQ; expert-aware smoothing/routing/calibration; 1.15-13.81% gains. |
+| 39 | [2506.14435](https://arxiv.org/abs/2506.14435) | MoTE: Mixture of Ternary Experts for Memory-efficient Large Multimodal Models | Ternary routed experts; memory-efficient MoE; 4.3% gain under same memory. |
+| 40 | [2508.12743](https://arxiv.org/abs/2508.12743) | Dissecting CPU-GPU Unified Physical Memory on AMD MI300A APUs | UPM characterization; up to 44% memory cost reduction. |
+| 41 | [2509.25149](https://arxiv.org/abs/2509.25149) | Pretraining Large Language Models with NVFP4 | NVFP4 pretraining; RHT + 2D quant + stochastic rounding; 12B on 10T tokens. |
+| 42 | [2511.21699](https://arxiv.org/abs/2511.21699) | Cacheback: Speculative Decoding With Nothing But Cache | LRU n-gram cache speculative decoding; training-free. |
+| 43 | [2601.11580](https://arxiv.org/abs/2601.11580) | Speculative Decoding: Performance or Illusion? | Production vLLM study; verification dominates; acceptance varies. |
+| 44 | [2603.10031](https://arxiv.org/abs/2603.10031) | Architecture-Aware LLM Inference Optimization on AMD Instinct GPUs | MI325X benchmark; MLA vs GQA; architecture-aware optimization. |
+| 45 | [2604.02047](https://arxiv.org/abs/2604.02047) | Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding | Context-matched tokens 6x higher acceptance; 1.9-4.3x lossless. |
+| 46 | [2605.04178](https://arxiv.org/abs/2605.04178) | Microbenchmark-Driven Analytical Performance Modeling Across Modern GPU Architectures | 0.09% MAE on MI300A; captures Infinity Cache/VGPR. |
+| 47 | [2607.16673](https://arxiv.org/abs/2607.16673) | SpecLA: Efficient Speculative Decoding for Linear-Attention Models | Topology-aware kernels; up to 1.70x on GDN-1.3B. |
+| 48 | [2609.11356](https://arxiv.org/abs/2609.11356) | Taming Bitwise Behavior in GPU Kernels with Tensor Core | Batch invariance; fixed order costs up to 20%; static checkers. |
+| 49 | [2609.19969](https://arxiv.org/abs/2609.19969) | DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression | 890 bytes/token KV cache; SWA Bounded Replay; 8B prefill/16B decode. |
+| 50 | [2610.36623](https://arxiv.org/abs/2610.36623) | God Does Not Play Dice: Enforcing Batch Invariance in Agentic Kernel Generation | 19/83 BI violations; pass rate 67.6->91.9%; retains 91.8% speedup. |
+| 51 | [2611.03992](https://arxiv.org/abs/2611.03992) | FlagRot: Selective Rotation for Low-Bit KV Caches | Per-32 piece rotated-or-not; 2.5 bits/value; lowers KIVI KL 18.7->12.4e-3. |
+| 52 | [2611.04222](https://arxiv.org/abs/2611.04222) | GC-MoE: Overlapping Expert-Parallel Token Dispatch with FP8/FP4 Grouped GEMM | Disjoint execution partitions; 1.14-1.20x layer latency. |
+| 53 | [2611.07552](https://arxiv.org/abs/2611.07552) | SPARE: State-Aware Recurrent Memory Compression for Efficient Hybrid Language Models | 4x recurrent state compression; up to 2x decoding throughput. |
+| 54 | [2611.32039](https://arxiv.org/abs/2611.32039) | FlashQLA: Efficient Context Parallelism for Gated DeltaNet | Decay-aware boundary state; 1.7-3.1x forward speedup. |
+| 55 | [2612.09588](https://arxiv.org/abs/2612.09588) | MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving | SSD-backed sparse-attention KV; HBM-level throughput; 1.5-1.8x over Janus. |
+| 56 | [2612.15529](https://arxiv.org/abs/2612.15529) | Capacity-Law Serving of a 235B MoE on 32 GB Host Memory | Routing traces; U(4)=18.98; expert demand exceeds small caches. |
+| 57 | [2612.16084](https://arxiv.org/abs/2612.16084) | APRO-MoE: Adaptive Precision Offloading for Efficient SSD-backed MoE Serving | Nested precision; 10-20.9x prefill, 2.1-2.6x decode. |
 
 ---
 
