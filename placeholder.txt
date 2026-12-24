@@ -1,0 +1,1 @@
+# Optimization and What-If Report — ROCmInfer on RDNA2 (RX 6700 XT)
